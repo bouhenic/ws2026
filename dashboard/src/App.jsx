@@ -130,6 +130,8 @@ export default function App() {
                 <a href="#/gateway">Gateway traffic</a>
                 <span>·</span>
                 <a href="#/cicd">CI/CD pipeline</a>
+                <span>·</span>
+                <a href="/station-3d.html">3D digital twin</a>
             </footer>
         </div>
     );

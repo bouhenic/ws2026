@@ -35,6 +35,12 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
+    # Compression (le jumeau numérique station-3d.html pèse ~2 Mo, en grande partie du JS et du base64)
+    gzip on;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
     # Dashboard (build Vite)
     root /usr/share/nginx/html;
     index index.html;
