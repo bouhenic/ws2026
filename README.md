@@ -94,7 +94,8 @@ Faire pointer le domaine (`DOMAIN`) vers l'IP publique de la VM (enregistrement 
 | `DO_HOST` | IP de la VM |
 | `DO_USER` | utilisateur SSH (ex. `deploy`) |
 | `DO_SSH_KEY` | clé privée SSH (ed25519) dont la clé publique est dans `~/.ssh/authorized_keys` de la VM |
-| `GHCR_PAT` | Personal Access Token GitHub avec scope `read:packages` (pour que la VM pull les images) |
+
+Pas de token pour GHCR : la VM pull les images avec le `GITHUB_TOKEN` temporaire du job `deploy` (`permissions: packages: read`).
 
 ### 4. Premier déploiement
 

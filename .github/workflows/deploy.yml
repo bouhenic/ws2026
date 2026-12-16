@@ -76,6 +76,11 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    # Le GITHUB_TOKEN du job sert aussi à la VM pour pull les images :
+    # valable le temps du job seulement, rien à renouveler (remplace l'ancien GHCR_PAT).
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v6
 
@@ -97,7 +102,7 @@ jobs:
           script: |
             set -e
             cd /opt/ws2026
-            echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose pull api nginx
             docker compose up -d --remove-orphans
             docker image prune -f

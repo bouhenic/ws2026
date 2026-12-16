@@ -54,7 +54,7 @@ const SECRETS = [
     { name: 'DO_HOST', role: 'adresse de la VM' },
     { name: 'DO_USER', role: 'utilisateur SSH' },
     { name: 'DO_SSH_KEY', role: 'clé privée SSH' },
-    { name: 'GHCR_PAT', role: 'lecture du registre depuis la VM' },
+    { name: 'GITHUB_TOKEN', role: 'automatique, valable le temps du job : lecture du registre depuis la VM' },
 ];
 
 export default function PipelinePage() {
