@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api.js';
+import useHistory from '../useHistory.js';
 import { cardinalOf, formatTick, formatValue, windSpeedColor } from '../fields.js';
 
 // Géométrie du tracé, en pixels (la largeur est celle de la carte).
@@ -66,34 +67,25 @@ function Arrow({ x, dir, speed }) {
 // Graphe temporel du vent : une flèche par créneau, orientée selon la direction
 // et colorée selon la vitesse. Complète la rose (qui agrège tout sur la période)
 // en montrant l'évolution relevé par relevé.
-export default function WindTimeline({ duration, span = 12 }) {
+export default function WindTimeline({ duration, span = 12, refreshKey }) {
     const chartRef = useRef(null);
     const [width, setWidth] = useState(0);
-    const [samples, setSamples] = useState(null);
-    const [error, setError] = useState(null);
 
-    useEffect(() => {
-        let cancelled = false;
-        setError(null);
-        setSamples(null);
-
-        Promise.all([
+    const load = useCallback(async () => {
+        const [directions, speeds] = await Promise.all([
             apiFetch(`/api/data/avgDirection?duration=${encodeURIComponent(duration)}`),
             apiFetch(`/api/data/avgSpeed?duration=${encodeURIComponent(duration)}`),
-        ]).then(([directions, speeds]) => {
-            if (cancelled) return;
-            const speedByTime = new Map(speeds.map((r) => [r._time, r._value]));
-            const samples = [];
-            for (const row of directions) {
-                const speed = speedByTime.get(row._time);
-                if (typeof row._value !== 'number' || typeof speed !== 'number') continue;
-                samples.push({ t: new Date(row._time).getTime(), dir: row._value, speed });
-            }
-            setSamples(samples);
-        }).catch((err) => { if (!cancelled) setError(err.message); });
-
-        return () => { cancelled = true; };
+        ]);
+        const speedByTime = new Map(speeds.map((r) => [r._time, r._value]));
+        const samples = [];
+        for (const row of directions) {
+            const speed = speedByTime.get(row._time);
+            if (typeof row._value !== 'number' || typeof speed !== 'number') continue;
+            samples.push({ t: new Date(row._time).getTime(), dir: row._value, speed });
+        }
+        return samples;
     }, [duration]);
+    const { data: samples, error } = useHistory(load, refreshKey);
 
     // Le SVG est tracé à l'échelle 1:1 de la carte : les flèches gardent leur
     // taille sur mobile, c'est leur nombre qui s'adapte.

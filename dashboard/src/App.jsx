@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from './api.js';
 import { DURATIONS } from './fields.js';
 import Layout from './components/Layout.jsx';
@@ -24,11 +24,17 @@ const WIND_SERIES = [
 const RAIN_SERIES = [{ field: 'rainfall', label: 'Rainfall', color: '#38bdf8' }];
 const BATTERY_SERIES = [{ field: 'batteryVoltage', label: 'Battery', color: '#4ade80' }];
 
+// Sans nouveau relevé, les graphiques sont quand même rechargés à ce rythme :
+// la plage glisse, les points trop anciens doivent en sortir.
+const MAX_CHART_AGE = 10 * 60_000;
+
 export default function App() {
     const [duration, setDuration] = useState('-24h');
     const [latest, setLatest] = useState(null);
     const [lastUpdate, setLastUpdate] = useState(null);
     const [latestError, setLatestError] = useState(null);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const charts = useRef(null); // { reading, at } : relevé et heure du dernier chargement
     const [route, setRoute] = useState(() => window.location.hash);
 
     useEffect(() => {
@@ -46,7 +52,18 @@ export default function App() {
             setLatest(data);
             setLatestError(null);
             const times = Object.values(data).map((entry) => new Date(entry.time).getTime());
-            if (times.length) setLastUpdate(new Date(Math.max(...times)));
+            if (!times.length) return;
+            const reading = Math.max(...times);
+            setLastUpdate(new Date(reading));
+
+            // Au premier passage les cartes viennent de se charger elles-mêmes
+            const now = Date.now();
+            if (!charts.current) {
+                charts.current = { reading, at: now };
+            } else if (reading > charts.current.reading || now - charts.current.at >= MAX_CHART_AGE) {
+                charts.current = { reading, at: now };
+                setRefreshKey((key) => key + 1);
+            }
         } catch (err) {
             // On garde les dernières valeurs connues, mais on affiche l'échec
             setLatestError(err.message);
@@ -58,6 +75,7 @@ export default function App() {
 
     useEffect(() => {
         if (isSubPage) return undefined;
+        charts.current = null;
         loadLatest();
         const id = setInterval(loadLatest, 60_000);
         return () => clearInterval(id);
@@ -97,21 +115,21 @@ export default function App() {
             </div>
 
             <div className="charts-grid">
-                <ChartCard title="Temperature" icon="🌡️" duration={duration}
+                <ChartCard title="Temperature" icon="🌡️" duration={duration} refreshKey={refreshKey}
                     series={TEMPERATURE_SERIES} unit="°C" decimals={1} span={8} />
-                <WindRose duration={duration} span={4} />
-                <ChartCard title="Wind" icon="💨" duration={duration}
+                <WindRose duration={duration} refreshKey={refreshKey} span={4} />
+                <ChartCard title="Wind" icon="💨" duration={duration} refreshKey={refreshKey}
                     series={WIND_SERIES} unit="km/h" decimals={1} span={8} />
-                <ChartCard title="Rainfall" icon="🌧️" duration={duration}
+                <ChartCard title="Rainfall" icon="🌧️" duration={duration} refreshKey={refreshKey}
                     series={RAIN_SERIES} unit="mm" decimals={1} type="bar" fn="sum" cumulative span={4} />
-                <WindTimeline duration={duration} span={12} />
-                <ChartCard title="Humidity" icon="💧" duration={duration}
+                <WindTimeline duration={duration} refreshKey={refreshKey} span={12} />
+                <ChartCard title="Humidity" icon="💧" duration={duration} refreshKey={refreshKey}
                     series={HUMIDITY_SERIES} unit="%" decimals={0} span={4} />
-                <ChartCard title="Pressure" icon="🌀" duration={duration}
+                <ChartCard title="Pressure" icon="🌀" duration={duration} refreshKey={refreshKey}
                     series={PRESSURE_SERIES} unit="hPa" decimals={0} span={4} />
-                <ChartCard title="Battery" icon="🔋" duration={duration}
+                <ChartCard title="Battery" icon="🔋" duration={duration} refreshKey={refreshKey}
                     series={BATTERY_SERIES} unit="V" decimals={2} span={4} />
-                <AirQualityBand duration={duration} current={latest?.iaq?.value} span={12} />
+                <AirQualityBand duration={duration} refreshKey={refreshKey} current={latest?.iaq?.value} span={12} />
             </div>
         </Layout>
     );

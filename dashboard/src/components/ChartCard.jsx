@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import Chart from '../chartTheme.js';
 import { apiFetch } from '../api.js';
+import useHistory from '../useHistory.js';
 import { MEAN_AGGREGATE, SUM_AGGREGATE, formatTick, formatValue } from '../fields.js';
 
 // Carte graphique générique : une ou plusieurs séries sur la même plage de temps.
@@ -19,28 +20,21 @@ export default function ChartCard({
     unit = '',
     span = 6,
     yScale,
+    refreshKey,
 }) {
     const canvasRef = useRef(null);
     const chartRef = useRef(null);
-    const [data, setData] = useState(null);
-    const [error, setError] = useState(null);
 
-    useEffect(() => {
-        let cancelled = false;
-        setError(null);
+    const load = useCallback(() => {
         const aggregate = (fn === 'sum' ? SUM_AGGREGATE : MEAN_AGGREGATE)[duration];
-
-        Promise.all(series.map(async (s) => {
+        return Promise.all(series.map(async (s) => {
             let url = `/api/data/${s.field}?duration=${encodeURIComponent(duration)}`;
             if (aggregate) url += `&aggregate=${aggregate}&fn=${fn}`;
             const rows = await apiFetch(url);
             return { ...s, points: rows.map((r) => ({ t: new Date(r._time).getTime(), v: r._value })) };
-        }))
-            .then((result) => { if (!cancelled) setData(result); })
-            .catch((err) => { if (!cancelled) setError(err.message); });
-
-        return () => { cancelled = true; };
+        }));
     }, [duration, series, fn]);
+    const { data, error, refreshed } = useHistory(load, refreshKey);
 
     useEffect(() => {
         if (!data || !canvasRef.current) return;
@@ -97,6 +91,7 @@ export default function ChartCard({
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                ...(refreshed && { animation: false }),
                 locale: 'en-GB',
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
@@ -128,7 +123,7 @@ export default function ChartCard({
                 chartRef.current = null;
             }
         };
-    }, [data, duration, type, cumulative, yScale]);
+    }, [data, refreshed, duration, type, cumulative, yScale]);
 
     const isEmpty = data && data.every((s) => s.points.length === 0);
 

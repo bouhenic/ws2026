@@ -1,34 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import Chart from '../chartTheme.js';
 import { apiFetch } from '../api.js';
+import useHistory from '../useHistory.js';
 import { IAQ_LEVELS, MEAN_AGGREGATE, formatTick, formatValue, iaqLevel } from '../fields.js';
 
 // Qualité de l'air en bande colorée : une barre pleine hauteur par relevé, colorée
 // selon le palier IAQ (échelle Bosch 0-500). `current` : dernier relevé, affiché en clair.
-export default function AirQualityBand({ duration, current, span = 12 }) {
+export default function AirQualityBand({ duration, current, span = 12, refreshKey }) {
     const canvasRef = useRef(null);
     const chartRef = useRef(null);
-    const [points, setPoints] = useState(null);
-    const [error, setError] = useState(null);
 
-    useEffect(() => {
-        let cancelled = false;
-        setError(null);
+    const load = useCallback(async () => {
         const aggregate = MEAN_AGGREGATE[duration];
         let url = `/api/data/iaq?duration=${encodeURIComponent(duration)}`;
         if (aggregate) url += `&aggregate=${aggregate}&fn=mean`;
-
-        apiFetch(url)
-            .then((rows) => {
-                if (cancelled) return;
-                setPoints(rows
-                    .filter((r) => typeof r._value === 'number')
-                    .map((r) => ({ t: new Date(r._time).getTime(), v: r._value })));
-            })
-            .catch((err) => { if (!cancelled) setError(err.message); });
-
-        return () => { cancelled = true; };
+        const rows = await apiFetch(url);
+        return rows
+            .filter((r) => typeof r._value === 'number')
+            .map((r) => ({ t: new Date(r._time).getTime(), v: r._value }));
     }, [duration]);
+    const { data: points, error, refreshed } = useHistory(load, refreshKey);
 
     useEffect(() => {
         if (!points || !points.length || !canvasRef.current) return;
@@ -52,6 +43,7 @@ export default function AirQualityBand({ duration, current, span = 12 }) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                ...(refreshed && { animation: false }),
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
                     legend: { display: false },
@@ -81,7 +73,7 @@ export default function AirQualityBand({ duration, current, span = 12 }) {
                 chartRef.current = null;
             }
         };
-    }, [points, duration]);
+    }, [points, refreshed, duration]);
 
     const isEmpty = points && points.length === 0;
     const level = typeof current === 'number' ? iaqLevel(current) : null;

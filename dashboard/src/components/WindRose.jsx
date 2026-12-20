@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { apiFetch } from '../api.js';
+import useHistory from '../useHistory.js';
 import { CARDINALS, windSpeedColor as speedColor } from '../fields.js';
 
 const LEGEND = [
@@ -20,38 +21,29 @@ function sectorPath(angle, radius) {
 
 // Rose des vents : fréquence d'occurrence par secteur (rayon) et vitesse moyenne (couleur),
 // calculées à partir des relevés bruts de direction et de vitesse sur la période.
-export default function WindRose({ duration, span = 4 }) {
-    const [sectors, setSectors] = useState(null);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        let cancelled = false;
-        setError(null);
-
-        Promise.all([
+export default function WindRose({ duration, span = 4, refreshKey }) {
+    const load = useCallback(async () => {
+        const [directions, speeds] = await Promise.all([
             apiFetch(`/api/data/avgDirection?duration=${encodeURIComponent(duration)}`),
             apiFetch(`/api/data/avgSpeed?duration=${encodeURIComponent(duration)}`),
-        ]).then(([directions, speeds]) => {
-            if (cancelled) return;
-            const speedByTime = new Map(speeds.map((r) => [r._time, r._value]));
-            const bins = CARDINALS.map(() => ({ count: 0, speedSum: 0 }));
-            let total = 0;
-            for (const row of directions) {
-                if (typeof row._value !== 'number') continue;
-                const bin = bins[Math.round(((row._value % 360) + 360) % 360 / 22.5) % 16];
-                bin.count += 1;
-                bin.speedSum += speedByTime.get(row._time) ?? 0;
-                total += 1;
-            }
-            setSectors(bins.map((bin, i) => ({
-                cardinal: CARDINALS[i],
-                pct: total ? (bin.count / total) * 100 : 0,
-                meanSpeed: bin.count ? bin.speedSum / bin.count : 0,
-            })));
-        }).catch((err) => { if (!cancelled) setError(err.message); });
-
-        return () => { cancelled = true; };
+        ]);
+        const speedByTime = new Map(speeds.map((r) => [r._time, r._value]));
+        const bins = CARDINALS.map(() => ({ count: 0, speedSum: 0 }));
+        let total = 0;
+        for (const row of directions) {
+            if (typeof row._value !== 'number') continue;
+            const bin = bins[Math.round(((row._value % 360) + 360) % 360 / 22.5) % 16];
+            bin.count += 1;
+            bin.speedSum += speedByTime.get(row._time) ?? 0;
+            total += 1;
+        }
+        return bins.map((bin, i) => ({
+            cardinal: CARDINALS[i],
+            pct: total ? (bin.count / total) * 100 : 0,
+            meanSpeed: bin.count ? bin.speedSum / bin.count : 0,
+        }));
     }, [duration]);
+    const { data: sectors, error } = useHistory(load, refreshKey);
 
     const maxPct = sectors ? Math.max(...sectors.map((s) => s.pct), 1) : 1;
     const isEmpty = sectors && sectors.every((s) => s.pct === 0);
