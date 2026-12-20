@@ -112,13 +112,13 @@ export default function App() {
                     <ChartCard title="Pressure" icon="🌀" duration={duration}
                         series={PRESSURE_SERIES} unit="hPa" decimals={0} />
                     <ChartCard title="Wind" icon="💨" duration={duration}
-                        series={WIND_SERIES} unit="km/h" decimals={1} />
+                        series={WIND_SERIES} unit="km/h" decimals={1} span={8} />
+                    <ChartCard title="Battery" icon="🔋" duration={duration}
+                        series={BATTERY_SERIES} unit="V" decimals={2} span={4} />
                     <WindTimeline duration={duration} span={12} />
                     <ChartCard title="Rainfall" icon="🌧️" duration={duration}
                         series={RAIN_SERIES} unit="mm" decimals={1} type="bar" fn="sum" cumulative />
                     <AirQualityBand duration={duration} />
-                    <ChartCard title="Battery" icon="🔋" duration={duration}
-                        series={BATTERY_SERIES} unit="V" decimals={2} />
                 </div>
             </main>
 
