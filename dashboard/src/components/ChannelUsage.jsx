@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import Chart from 'chart.js/auto';
+import Chart from '../chartTheme.js';
 import { apiFetch } from '../api.js';
-
-const GRID_COLOR = 'rgba(148, 163, 184, 0.12)';
-const TICK_COLOR = '#8fa3bd';
 
 // Les 8 canaux EU868 utilisés par TTN (MHz)
 const EU868_CHANNELS = [867.1, 867.3, 867.5, 867.7, 867.9, 868.1, 868.3, 868.5];
@@ -66,13 +63,11 @@ export default function ChannelUsage({ duration, span = 6 }) {
                 },
                 scales: {
                     x: {
-                        title: { display: true, text: 'MHz', color: TICK_COLOR },
-                        ticks: { color: TICK_COLOR },
+                        title: { display: true, text: 'MHz' },
                         grid: { display: false },
                     },
                     y: {
-                        ticks: { color: TICK_COLOR, precision: 0 },
-                        grid: { color: GRID_COLOR },
+                        ticks: { precision: 0 },
                     },
                 },
             },
@@ -89,7 +84,7 @@ export default function ChannelUsage({ duration, span = 6 }) {
     const total = counts ? counts.reduce((acc, [, n]) => acc + n, 0) : 0;
 
     return (
-        <div className={`card span-${span}`}>
+        <div className="card" style={{ '--span': span }}>
             <div className="card-header">
                 <h2>📻 Canaux utilisés</h2>
             </div>

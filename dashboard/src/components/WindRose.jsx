@@ -57,7 +57,7 @@ export default function WindRose({ duration, span = 4 }) {
     const isEmpty = sectors && sectors.every((s) => s.pct === 0);
 
     return (
-        <div className={`card span-${span}`}>
+        <div className="card" style={{ '--span': span }}>
             <div className="card-header">
                 <h2>🧭 Wind rose</h2>
             </div>

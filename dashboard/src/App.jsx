@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from './api.js';
 import { DURATIONS } from './fields.js';
+import Layout from './components/Layout.jsx';
 import CurrentConditions from './components/CurrentConditions.jsx';
 import ChartCard from './components/ChartCard.jsx';
 import AirQualityBand from './components/AirQualityBand.jsx';
 import WindRose from './components/WindRose.jsx';
 import WindTimeline from './components/WindTimeline.jsx';
-import PipelinePage from './components/PipelinePage.jsx';
 import LorawanPage from './components/LorawanPage.jsx';
 import GatewayPage from './components/GatewayPage.jsx';
 
@@ -32,7 +32,10 @@ export default function App() {
     const [route, setRoute] = useState(() => window.location.hash);
 
     useEffect(() => {
-        const onHashChange = () => setRoute(window.location.hash);
+        const onHashChange = () => {
+            setRoute(window.location.hash);
+            window.scrollTo(0, 0);
+        };
         window.addEventListener('hashchange', onHashChange);
         return () => window.removeEventListener('hashchange', onHashChange);
     }, []);
@@ -51,7 +54,7 @@ export default function App() {
     }, []);
 
     // Les pages secondaires gèrent leurs propres données : pas de polling ici
-    const isSubPage = route === '#/cicd' || route === '#/lorawan' || route === '#/gateway';
+    const isSubPage = route === '#/lorawan' || route === '#/gateway';
 
     useEffect(() => {
         if (isSubPage) return undefined;
@@ -60,79 +63,56 @@ export default function App() {
         return () => clearInterval(id);
     }, [isSubPage, loadLatest]);
 
-    if (route === '#/cicd') return <PipelinePage />;
     if (route === '#/lorawan') return <LorawanPage />;
     if (route === '#/gateway') return <GatewayPage />;
 
     return (
-        <div className="app">
-            <header className="topbar">
-                <div>
-                    <h1>🌤️ LoRaWAN Weather Station</h1>
-                    <p className="subtitle">Newton High School — Clichy</p>
-                </div>
+        <Layout page="#/" lang="en" title="🌤️ LoRaWAN Weather Station"
+            subtitle="Newton High School — Clichy"
+            aside={(
                 <div>
                     {latestError && (
-                        <p className="data-error">
-                            ⚠️ Data unavailable ({latestError})
-                        </p>
+                        <p className="data-error">⚠️ Data unavailable ({latestError})</p>
                     )}
                     {lastUpdate && (
-                        <p className="last-update">
-                            Last reading: {lastUpdate.toLocaleString('en-GB')}
-                        </p>
+                        <p className="last-update">Last reading: {lastUpdate.toLocaleString('en-GB')}</p>
                     )}
                 </div>
-            </header>
+            )}>
+            <CurrentConditions latest={latest} />
 
-            <main>
-                <CurrentConditions latest={latest} />
-
-                <div className="toolbar">
-                    <h2>History</h2>
-                    <div className="duration-buttons">
-                        {DURATIONS.map(({ value, label }) => (
-                            <button
-                                key={value}
-                                className={value === duration ? 'active' : ''}
-                                onClick={() => setDuration(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+            <div className="toolbar">
+                <h2>History</h2>
+                <div className="duration-buttons">
+                    {DURATIONS.map(({ value, label }) => (
+                        <button
+                            key={value}
+                            className={value === duration ? 'active' : ''}
+                            onClick={() => setDuration(value)}
+                        >
+                            {label}
+                        </button>
+                    ))}
                 </div>
+            </div>
 
-                <div className="charts-grid">
-                    <ChartCard title="Temperature" icon="🌡️" duration={duration}
-                        series={TEMPERATURE_SERIES} unit="°C" decimals={1} span={8} />
-                    <WindRose duration={duration} span={4} />
-                    <ChartCard title="Humidity" icon="💧" duration={duration}
-                        series={HUMIDITY_SERIES} unit="%" decimals={0} />
-                    <ChartCard title="Pressure" icon="🌀" duration={duration}
-                        series={PRESSURE_SERIES} unit="hPa" decimals={0} />
-                    <ChartCard title="Wind" icon="💨" duration={duration}
-                        series={WIND_SERIES} unit="km/h" decimals={1} span={8} />
-                    <ChartCard title="Battery" icon="🔋" duration={duration}
-                        series={BATTERY_SERIES} unit="V" decimals={2} span={4} />
-                    <WindTimeline duration={duration} span={12} />
-                    <ChartCard title="Rainfall" icon="🌧️" duration={duration}
-                        series={RAIN_SERIES} unit="mm" decimals={1} type="bar" fn="sum" cumulative />
-                    <AirQualityBand duration={duration} />
-                </div>
-            </main>
-
-            <footer>
-                <a href="/api-docs" target="_blank" rel="noreferrer">API documentation</a>
-                <span>·</span>
-                <a href="#/lorawan">LoRaWAN network</a>
-                <span>·</span>
-                <a href="#/gateway">Gateway traffic</a>
-                <span>·</span>
-                <a href="#/cicd">CI/CD pipeline</a>
-                <span>·</span>
-                <a href="/station-3d.html">3D digital twin</a>
-            </footer>
-        </div>
+            <div className="charts-grid">
+                <ChartCard title="Temperature" icon="🌡️" duration={duration}
+                    series={TEMPERATURE_SERIES} unit="°C" decimals={1} span={8} />
+                <WindRose duration={duration} span={4} />
+                <ChartCard title="Wind" icon="💨" duration={duration}
+                    series={WIND_SERIES} unit="km/h" decimals={1} span={8} />
+                <ChartCard title="Rainfall" icon="🌧️" duration={duration}
+                    series={RAIN_SERIES} unit="mm" decimals={1} type="bar" fn="sum" cumulative span={4} />
+                <WindTimeline duration={duration} span={12} />
+                <ChartCard title="Humidity" icon="💧" duration={duration}
+                    series={HUMIDITY_SERIES} unit="%" decimals={0} span={4} />
+                <ChartCard title="Pressure" icon="🌀" duration={duration}
+                    series={PRESSURE_SERIES} unit="hPa" decimals={0} span={4} />
+                <ChartCard title="Battery" icon="🔋" duration={duration}
+                    series={BATTERY_SERIES} unit="V" decimals={2} span={4} />
+                <AirQualityBand duration={duration} current={latest?.iaq?.value} span={12} />
+            </div>
+        </Layout>
     );
 }

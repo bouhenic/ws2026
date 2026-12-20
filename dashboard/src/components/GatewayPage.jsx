@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Chart from 'chart.js/auto';
+import Chart from '../chartTheme.js';
 import { apiFetch } from '../api.js';
 import { DURATIONS, formatTick, formatValue } from '../fields.js';
-
-const GRID_COLOR = 'rgba(148, 163, 184, 0.12)';
-const TICK_COLOR = '#8fa3bd';
+import Layout from './Layout.jsx';
 
 const EU868_CHANNELS = [867.1, 867.3, 867.5, 867.7, 867.9, 868.1, 868.3, 868.5];
 
@@ -105,7 +103,7 @@ function parseTtnDuration(value) {
 
 // Carte générique à graphique en barres (l'équivalent local de ChartCard,
 // qui est lié aux champs capteurs de /api/data)
-function BarChartCard({ title, icon, span = 6, labels, datasets, footer, options = {}, empty }) {
+function BarChartCard({ title, icon, span = 6, spanMd, labels, datasets, footer, options = {}, empty }) {
     const canvasRef = useRef(null);
     const chartRef = useRef(null);
     const hasData = labels.length > 0 && datasets.some((ds) => ds.data.some((v) => v > 0));
@@ -120,23 +118,20 @@ function BarChartCard({ title, icon, span = 6, labels, datasets, footer, options
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: datasets.length > 1
-                        ? { labels: { color: TICK_COLOR, boxWidth: 12 } }
-                        : { display: false },
+                    legend: { display: datasets.length > 1 },
                     ...options.plugins,
                 },
                 scales: {
                     x: {
                         stacked: Boolean(options.stacked),
                         // precision: 0 ne joue que si l'axe X porte les valeurs (barres horizontales)
-                        ticks: { color: TICK_COLOR, maxRotation: 0, autoSkip: true, precision: 0 },
+                        ticks: { maxRotation: 0, autoSkip: true, precision: 0 },
                         grid: { display: false },
                         ...options.x,
                     },
                     y: {
                         stacked: Boolean(options.stacked),
-                        ticks: { color: TICK_COLOR, precision: 0 },
-                        grid: { color: GRID_COLOR },
+                        ticks: { precision: 0 },
                         beginAtZero: true,
                         ...options.y,
                     },
@@ -153,7 +148,7 @@ function BarChartCard({ title, icon, span = 6, labels, datasets, footer, options
     }, [labels, datasets, options, hasData]);
 
     return (
-        <div className={`card span-${span}`}>
+        <div className="card" style={{ '--span': span, '--span-md': spanMd }}>
             <div className="card-header">
                 <h2>{icon} {title}</h2>
             </div>
@@ -323,165 +318,148 @@ export default function GatewayPage() {
     }, [stats]);
 
     return (
-        <div className="app">
-            <header className="topbar">
-                <div>
-                    <h1>🗼 Trafic de la passerelle</h1>
-                    <p className="subtitle">Tout le LoRaWAN entendu par la passerelle du lycée — payloads chiffrés, métadonnées seules</p>
-                </div>
-                <a className="back-link" href="#/">← Retour au dashboard</a>
-            </header>
+        <Layout page="#/gateway" title="🗼 Trafic de la passerelle"
+            subtitle="Tout le LoRaWAN entendu par la passerelle du lycée — payloads chiffrés, métadonnées seules">
+            {error && <p className="data-error">⚠️ Données indisponibles ({error})</p>}
 
-            <main>
-                {error && <p className="data-error">⚠️ Données indisponibles ({error})</p>}
-
-                <section className="hero">
-                    <div className="hero-metrics lorawan-metrics">
-                        <div className="metric">
-                            <span className="metric-label">🔌 Passerelle</span>
-                            <span className="metric-value">
-                                {connected == null ? '–' : connected ? (
-                                    <span style={{ color: COLOR_TTN }}>● Connectée</span>
-                                ) : (
-                                    <span style={{ color: '#f87171' }}>● Déconnectée</span>
-                                )}
-                            </span>
-                            {stats?.last_uplink_received_at && (
-                                <span className="metric-sub">dernière trame {timeAgo(stats.last_uplink_received_at)}</span>
+            <section className="hero">
+                <div className="hero-metrics lorawan-metrics">
+                    <div className="metric">
+                        <span className="metric-label">🔌 Passerelle</span>
+                        <span className="metric-value">
+                            {connected == null ? '–' : connected ? (
+                                <span style={{ color: COLOR_TTN }}>● Connectée</span>
+                            ) : (
+                                <span style={{ color: '#f87171' }}>● Déconnectée</span>
                             )}
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">📥 Uplinks relayés</span>
-                            <span className="metric-value">{stats ? Number(stats.uplink_count ?? 0).toLocaleString('fr-FR') : '–'}</span>
-                            <span className="metric-sub">depuis la connexion</span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">📤 Downlinks émis</span>
-                            <span className="metric-value">{stats ? Number(stats.downlink_count ?? 0).toLocaleString('fr-FR') : '–'}</span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">↔️ Latence TTN</span>
-                            <span className="metric-value">{rttMs != null ? `${formatValue(rttMs, 1)} ms` : '–'}</span>
-                            <span className="metric-sub">aller-retour médian</span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">⏱️ Duty cycle émission</span>
-                            <span className="metric-value">
-                                {dutyCycle ? `${formatValue(dutyCycle.used * 100, 3)} %` : '–'}
-                            </span>
-                            {dutyCycle && (
-                                <span className="metric-sub">limite {formatValue(dutyCycle.limit * 100, 0)} % (pire sous-bande)</span>
-                            )}
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">📡 Devices entendus</span>
-                            <span className="metric-value">{derived ? derived.deviceCount : '–'}</span>
-                            <span className="metric-sub">sur la période affichée</span>
-                        </div>
-                    </div>
-                </section>
-
-                <div className="toolbar">
-                    <h2>Trafic relayé</h2>
-                    <div className="duration-buttons">
-                        {DURATIONS.map(({ value, label }) => (
-                            <button
-                                key={value}
-                                className={value === duration ? 'active' : ''}
-                                onClick={() => setDuration(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {derived && (
-                    <div className="charts-grid">
-                        <BarChartCard title="Trames relayées" icon="📶" span={8}
-                            labels={derived.timeline.labels} datasets={derived.timeline.datasets}
-                            options={{ stacked: true }}
-                            footer={`${derived.upCount} uplinks (dont ${derived.ttnCount} TTN) et ${derived.downCount} downlinks sur la période`}
-                            empty="Aucune trame sur la période — la collecte démarre avec le déploiement." />
-                        <BarChartCard title="Trames par device" icon="📟" span={4}
-                            labels={derived.devices.labels} datasets={derived.devices.datasets}
-                            options={{ indexAxis: 'y', y: { ticks: { color: TICK_COLOR, font: { family: 'monospace' } } } }}
-                            footer={`${derived.deviceCount} DevAddr distincts — vert : The Things Network`} />
-                        {noiseChart && (
-                            <BarChartCard title="Trames entendues vs valides" icon="🌫️" span={6}
-                                labels={noiseChart.labels} datasets={noiseChart.datasets}
-                                footer={noiseChart.footer}
-                                empty="Compteurs indisponibles sur la période." />
+                        </span>
+                        {stats?.last_uplink_received_at && (
+                            <span className="metric-sub">dernière trame {timeAgo(stats.last_uplink_received_at)}</span>
                         )}
-                        <BarChartCard title="Spreading factors" icon="🌀" span={3}
-                            labels={derived.sf.labels} datasets={derived.sf.datasets} />
-                        <BarChartCard title="Canaux EU868" icon="📻" span={3}
-                            labels={derived.channels.labels} datasets={derived.channels.datasets}
-                            options={{ x: { title: { display: true, text: 'MHz', color: TICK_COLOR } } }} />
                     </div>
-                )}
-
-                {derived && derived.recent.length > 0 && (
-                    <div className="card traffic-table-card">
-                        <div className="card-header">
-                            <h2>🕓 Dernières trames</h2>
-                        </div>
-                        <table className="traffic-table">
-                            <thead>
-                                <tr>
-                                    <th>Heure</th>
-                                    <th>Device</th>
-                                    <th>Type</th>
-                                    <th>SF</th>
-                                    <th>Canal</th>
-                                    <th>RSSI</th>
-                                    <th>SNR</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {derived.recent.map((f) => (
-                                    <tr key={`${f._time}-${f.devAddr}`}>
-                                        <td>{new Date(f._time).toLocaleTimeString('fr-FR')}</td>
-                                        <td className="mono">
-                                            {f.devAddr}
-                                            {isTtnDevAddr(f.devAddr) && (
-                                                <span className="metric-badge" style={{ color: COLOR_TTN }}> ● TTN</span>
-                                            )}
-                                        </td>
-                                        <td>{MTYPE_LABELS[f.mtype] ?? f.mtype}</td>
-                                        <td>{f.spreadingFactor != null ? `SF${f.spreadingFactor}` : '–'}</td>
-                                        <td>{f.frequency != null ? `${f.frequency.toFixed(1)} MHz` : '–'}</td>
-                                        <td>{f.rssi != null ? `${f.rssi} dBm` : '–'}</td>
-                                        <td>{f.snr != null ? `${f.snr} dB` : '–'}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="metric">
+                        <span className="metric-label">📥 Uplinks relayés</span>
+                        <span className="metric-value">{stats ? Number(stats.uplink_count ?? 0).toLocaleString('fr-FR') : '–'}</span>
+                        <span className="metric-sub">depuis la connexion</span>
                     </div>
-                )}
-
-                <div className="card glossary-card">
-                    <div className="card-header">
-                        <h2>🎓 Comprendre ce trafic</h2>
+                    <div className="metric">
+                        <span className="metric-label">📤 Downlinks émis</span>
+                        <span className="metric-value">{stats ? Number(stats.downlink_count ?? 0).toLocaleString('fr-FR') : '–'}</span>
                     </div>
-                    <dl className="glossary">
-                        {GLOSSARY.map(({ term, text }) => (
-                            <div key={term} className="glossary-entry">
-                                <dt>{term}</dt>
-                                <dd>{text}</dd>
-                            </div>
-                        ))}
-                    </dl>
+                    <div className="metric">
+                        <span className="metric-label">↔️ Latence TTN</span>
+                        <span className="metric-value">{rttMs != null ? `${formatValue(rttMs, 1)} ms` : '–'}</span>
+                        <span className="metric-sub">aller-retour médian</span>
+                    </div>
+                    <div className="metric">
+                        <span className="metric-label">⏱️ Duty cycle émission</span>
+                        <span className="metric-value">
+                            {dutyCycle ? `${formatValue(dutyCycle.used * 100, 3)} %` : '–'}
+                        </span>
+                        {dutyCycle && (
+                            <span className="metric-sub">limite {formatValue(dutyCycle.limit * 100, 0)} % (pire sous-bande)</span>
+                        )}
+                    </div>
+                    <div className="metric">
+                        <span className="metric-label">📡 Devices entendus</span>
+                        <span className="metric-value">{derived ? derived.deviceCount : '–'}</span>
+                        <span className="metric-sub">sur la période affichée</span>
+                    </div>
                 </div>
-            </main>
+            </section>
 
-            <footer>
-                <a href="#/">Dashboard</a>
-                <span>·</span>
-                <a href="#/lorawan">Réseau LoRaWAN</a>
-                <span>·</span>
-                <a href="https://www.thethingsnetwork.org/" target="_blank" rel="noreferrer">The Things Network</a>
-            </footer>
-        </div>
+            <div className="toolbar">
+                <h2>Trafic relayé</h2>
+                <div className="duration-buttons">
+                    {DURATIONS.map(({ value, label }) => (
+                        <button
+                            key={value}
+                            className={value === duration ? 'active' : ''}
+                            onClick={() => setDuration(value)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {derived && (
+                <div className="charts-grid">
+                    <BarChartCard title="Trames relayées" icon="📶" span={8}
+                        labels={derived.timeline.labels} datasets={derived.timeline.datasets}
+                        options={{ stacked: true }}
+                        footer={`${derived.upCount} uplinks (dont ${derived.ttnCount} TTN) et ${derived.downCount} downlinks sur la période`}
+                        empty="Aucune trame sur la période — la collecte démarre avec le déploiement." />
+                    <BarChartCard title="Trames par device" icon="📟" span={4}
+                        labels={derived.devices.labels} datasets={derived.devices.datasets}
+                        options={{ indexAxis: 'y', y: { ticks: { font: { family: 'monospace' } } } }}
+                        footer={`${derived.deviceCount} DevAddr distincts — vert : The Things Network`} />
+                    {noiseChart && (
+                        <BarChartCard title="Trames entendues vs valides" icon="🌫️" span={6}
+                            labels={noiseChart.labels} datasets={noiseChart.datasets}
+                            footer={noiseChart.footer}
+                            empty="Compteurs indisponibles sur la période." />
+                    )}
+                    <BarChartCard title="Spreading factors" icon="🌀" span={3} spanMd={6}
+                        labels={derived.sf.labels} datasets={derived.sf.datasets} />
+                    <BarChartCard title="Canaux EU868" icon="📻" span={3} spanMd={6}
+                        labels={derived.channels.labels} datasets={derived.channels.datasets}
+                        options={{ x: { title: { display: true, text: 'MHz' } } }} />
+                </div>
+            )}
+
+            {derived && derived.recent.length > 0 && (
+                <div className="card traffic-table-card">
+                    <div className="card-header">
+                        <h2>🕓 Dernières trames</h2>
+                    </div>
+                    <table className="traffic-table">
+                        <thead>
+                            <tr>
+                                <th>Heure</th>
+                                <th>Device</th>
+                                <th>Type</th>
+                                <th>SF</th>
+                                <th>Canal</th>
+                                <th>RSSI</th>
+                                <th>SNR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {derived.recent.map((f) => (
+                                <tr key={`${f._time}-${f.devAddr}`}>
+                                    <td>{new Date(f._time).toLocaleTimeString('fr-FR')}</td>
+                                    <td className="mono">
+                                        {f.devAddr}
+                                        {isTtnDevAddr(f.devAddr) && (
+                                            <span className="metric-badge" style={{ color: COLOR_TTN }}> ● TTN</span>
+                                        )}
+                                    </td>
+                                    <td>{MTYPE_LABELS[f.mtype] ?? f.mtype}</td>
+                                    <td>{f.spreadingFactor != null ? `SF${f.spreadingFactor}` : '–'}</td>
+                                    <td>{f.frequency != null ? `${f.frequency.toFixed(1)} MHz` : '–'}</td>
+                                    <td>{f.rssi != null ? `${f.rssi} dBm` : '–'}</td>
+                                    <td>{f.snr != null ? `${f.snr} dB` : '–'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            <div className="card glossary-card">
+                <div className="card-header">
+                    <h2>🎓 Comprendre ce trafic</h2>
+                </div>
+                <dl className="glossary">
+                    {GLOSSARY.map(({ term, text }) => (
+                        <div key={term} className="glossary-entry">
+                            <dt>{term}</dt>
+                            <dd>{text}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+        </Layout>
     );
 }

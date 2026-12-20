@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import Chart from 'chart.js/auto';
+import Chart from '../chartTheme.js';
 import { apiFetch } from '../api.js';
 import { IAQ_LEVELS, MEAN_AGGREGATE, formatTick, formatValue, iaqLevel } from '../fields.js';
 
-const TICK_COLOR = '#8fa3bd';
-
 // Qualité de l'air en bande colorée : une barre pleine hauteur par relevé, colorée
-// selon le palier IAQ (échelle Bosch 0-500) — on lit la qualité, pas la valeur brute.
-export default function AirQualityBand({ duration, span = 6 }) {
+// selon le palier IAQ (échelle Bosch 0-500). `current` : dernier relevé, affiché en clair.
+export default function AirQualityBand({ duration, current, span = 12 }) {
     const canvasRef = useRef(null);
     const chartRef = useRef(null);
     const [points, setPoints] = useState(null);
@@ -69,7 +67,7 @@ export default function AirQualityBand({ duration, span = 6 }) {
                 },
                 scales: {
                     x: {
-                        ticks: { color: TICK_COLOR, maxTicksLimit: 8, maxRotation: 0, autoSkip: true },
+                        ticks: { maxTicksLimit: 8, maxRotation: 0, autoSkip: true },
                         grid: { display: false },
                     },
                     y: { display: false, max: 1 },
@@ -86,17 +84,24 @@ export default function AirQualityBand({ duration, span = 6 }) {
     }, [points, duration]);
 
     const isEmpty = points && points.length === 0;
+    const level = typeof current === 'number' ? iaqLevel(current) : null;
 
     return (
-        <div className={`card span-${span}`}>
+        <div className="card airband" style={{ '--span': span }}>
             <div className="card-header">
                 <h2>🍃 Air quality</h2>
             </div>
-            <div className="card-chart">
-                {error && <p className="card-message">⚠️ {error}</p>}
-                {!error && !points && <p className="card-message">Loading…</p>}
-                {!error && isEmpty && <p className="card-message">No data for this period.</p>}
-                <canvas ref={canvasRef} style={{ visibility: !error && points && !isEmpty ? 'visible' : 'hidden' }} />
+            <div className="airband-body">
+                <div className="airband-now">
+                    <span className="airband-value">{formatValue(current, 0)}</span>
+                    {level && <span className="metric-badge" style={{ color: level.color }}>● {level.label}</span>}
+                </div>
+                <div className="card-chart">
+                    {error && <p className="card-message">⚠️ {error}</p>}
+                    {!error && !points && <p className="card-message">Loading…</p>}
+                    {!error && isEmpty && <p className="card-message">No data for this period.</p>}
+                    <canvas ref={canvasRef} style={{ visibility: !error && points && !isEmpty ? 'visible' : 'hidden' }} />
+                </div>
             </div>
             <div className="card-stats">
                 {IAQ_LEVELS.map((level) => (

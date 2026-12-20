@@ -121,7 +121,7 @@ export default function WindTimeline({ duration, span = 12 }) {
     const maxSpeed = speeds.reduce((a, v) => Math.max(a, v), 0);
 
     return (
-        <div className={`card span-${span}`}>
+        <div className="card" style={{ '--span': span }}>
             <div className="card-header">
                 <h2>💨 Wind over time</h2>
             </div>

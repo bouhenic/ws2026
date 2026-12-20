@@ -31,7 +31,7 @@ export default function CurrentConditions({ latest }) {
                     <span className="metric-value">{formatValue(humidity, 0)} %</span>
                 </div>
                 <div className="metric">
-                    <span className="metric-label">🌡️ Pressure</span>
+                    <span className="metric-label">🌀 Pressure</span>
                     <span className="metric-value">{formatValue(pressure, 0)} hPa</span>
                 </div>
                 <div className="metric">

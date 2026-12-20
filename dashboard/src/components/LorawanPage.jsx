@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api.js';
 import { DURATIONS, formatValue, rssiLevel, snrLevel } from '../fields.js';
+import Layout from './Layout.jsx';
 import ChartCard from './ChartCard.jsx';
 import ChannelUsage from './ChannelUsage.jsx';
 
@@ -97,106 +98,91 @@ export default function LorawanPage() {
     const snrQuality = snr != null ? snrLevel(snr) : null;
 
     return (
-        <div className="app">
-            <header className="topbar">
-                <div>
-                    <h1>📡 Réseau LoRaWAN</h1>
-                    <p className="subtitle">Qualité radio de la station — The Things Network</p>
-                </div>
-                <a className="back-link" href="#/">← Retour au dashboard</a>
-            </header>
+        <Layout page="#/lorawan" title="📡 Réseau LoRaWAN"
+            subtitle="Qualité radio de la station — The Things Network">
+            {latestError && (
+                <p className="data-error">⚠️ Données indisponibles ({latestError})</p>
+            )}
 
-            <main>
-                {latestError && (
-                    <p className="data-error">⚠️ Données indisponibles ({latestError})</p>
-                )}
-
-                <section className="hero">
-                    <div className="hero-metrics lorawan-metrics">
-                        <div className="metric">
-                            <span className="metric-label">📶 RSSI</span>
-                            <span className="metric-value">
-                                {formatValue(rssi, 0)} dBm
-                                {rssiQuality && (
-                                    <span className="metric-badge" style={{ color: rssiQuality.color }}> ● {rssiQuality.label}</span>
-                                )}
-                            </span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">🔊 SNR</span>
-                            <span className="metric-value">
-                                {formatValue(snr, 1)} dB
-                                {snrQuality && (
-                                    <span className="metric-badge" style={{ color: snrQuality.color }}> ● {snrQuality.label}</span>
-                                )}
-                            </span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">🌀 Spreading factor</span>
-                            <span className="metric-value">{sf != null ? `SF${formatValue(sf, 0)}` : '–'}</span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">📻 Canal</span>
-                            <span className="metric-value">{formatValue(frequency, 1)} MHz</span>
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">🗼 Passerelles</span>
-                            <span className="metric-value">{formatValue(gatewayCount, 0)}</span>
-                            {gatewayId && <span className="metric-sub">meilleure : {gatewayId}</span>}
-                        </div>
-                        <div className="metric">
-                            <span className="metric-label">⏱️ Temps d'antenne</span>
-                            <span className="metric-value">{formatValue(airtime, 1)} ms</span>
-                            {fCnt != null && <span className="metric-sub">trame n° {formatValue(fCnt, 0)}</span>}
-                        </div>
+            <section className="hero">
+                <div className="hero-metrics lorawan-metrics">
+                    <div className="metric">
+                        <span className="metric-label">📶 RSSI</span>
+                        <span className="metric-value">
+                            {formatValue(rssi, 0)} dBm
+                            {rssiQuality && (
+                                <span className="metric-badge" style={{ color: rssiQuality.color }}> ● {rssiQuality.label}</span>
+                            )}
+                        </span>
                     </div>
-                </section>
-
-                <div className="toolbar">
-                    <h2>Historique radio</h2>
-                    <div className="duration-buttons">
-                        {DURATIONS.map(({ value, label }) => (
-                            <button
-                                key={value}
-                                className={value === duration ? 'active' : ''}
-                                onClick={() => setDuration(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
+                    <div className="metric">
+                        <span className="metric-label">🔊 SNR</span>
+                        <span className="metric-value">
+                            {formatValue(snr, 1)} dB
+                            {snrQuality && (
+                                <span className="metric-badge" style={{ color: snrQuality.color }}> ● {snrQuality.label}</span>
+                            )}
+                        </span>
+                    </div>
+                    <div className="metric">
+                        <span className="metric-label">🌀 Spreading factor</span>
+                        <span className="metric-value">{sf != null ? `SF${formatValue(sf, 0)}` : '–'}</span>
+                    </div>
+                    <div className="metric">
+                        <span className="metric-label">📻 Canal</span>
+                        <span className="metric-value">{formatValue(frequency, 1)} MHz</span>
+                    </div>
+                    <div className="metric">
+                        <span className="metric-label">🗼 Passerelles</span>
+                        <span className="metric-value">{formatValue(gatewayCount, 0)}</span>
+                        {gatewayId && <span className="metric-sub">meilleure : {gatewayId}</span>}
+                    </div>
+                    <div className="metric">
+                        <span className="metric-label">⏱️ Temps d'antenne</span>
+                        <span className="metric-value">{formatValue(airtime, 1)} ms</span>
+                        {fCnt != null && <span className="metric-sub">trame n° {formatValue(fCnt, 0)}</span>}
                     </div>
                 </div>
+            </section>
 
-                <div className="charts-grid">
-                    <ChartCard title="Signal radio (RSSI / SNR)" icon="📶" duration={duration}
-                        series={SIGNAL_SERIES} decimals={0} span={8} />
-                    <ChannelUsage duration={duration} span={4} />
-                    <ChartCard title="Spreading factor" icon="🌀" duration={duration}
-                        series={SF_SERIES} unit="" decimals={0} yScale={SF_YSCALE} />
-                    <ChartCard title="Passerelles en réception" icon="🗼" duration={duration}
-                        series={GATEWAY_SERIES} unit="" decimals={0} yScale={GATEWAY_YSCALE} />
+            <div className="toolbar">
+                <h2>Historique radio</h2>
+                <div className="duration-buttons">
+                    {DURATIONS.map(({ value, label }) => (
+                        <button
+                            key={value}
+                            className={value === duration ? 'active' : ''}
+                            onClick={() => setDuration(value)}
+                        >
+                            {label}
+                        </button>
+                    ))}
                 </div>
+            </div>
 
-                <div className="card glossary-card">
-                    <div className="card-header">
-                        <h2>🎓 Comprendre ces indicateurs</h2>
-                    </div>
-                    <dl className="glossary">
-                        {GLOSSARY.map(({ term, text }) => (
-                            <div key={term} className="glossary-entry">
-                                <dt>{term}</dt>
-                                <dd>{text}</dd>
-                            </div>
-                        ))}
-                    </dl>
+            <div className="charts-grid">
+                <ChartCard title="Signal radio (RSSI / SNR)" icon="📶" duration={duration}
+                    series={SIGNAL_SERIES} decimals={0} span={8} />
+                <ChannelUsage duration={duration} span={4} />
+                <ChartCard title="Spreading factor" icon="🌀" duration={duration}
+                    series={SF_SERIES} unit="" decimals={0} yScale={SF_YSCALE} />
+                <ChartCard title="Passerelles en réception" icon="🗼" duration={duration}
+                    series={GATEWAY_SERIES} unit="" decimals={0} yScale={GATEWAY_YSCALE} />
+            </div>
+
+            <div className="card glossary-card">
+                <div className="card-header">
+                    <h2>🎓 Comprendre ces indicateurs</h2>
                 </div>
-            </main>
-
-            <footer>
-                <a href="#/">Dashboard</a>
-                <span>·</span>
-                <a href="https://www.thethingsnetwork.org/" target="_blank" rel="noreferrer">The Things Network</a>
-            </footer>
-        </div>
+                <dl className="glossary">
+                    {GLOSSARY.map(({ term, text }) => (
+                        <div key={term} className="glossary-entry">
+                            <dt>{term}</dt>
+                            <dd>{text}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+        </Layout>
     );
 }

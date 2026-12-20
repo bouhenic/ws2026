@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import Chart from 'chart.js/auto';
+import Chart from '../chartTheme.js';
 import { apiFetch } from '../api.js';
 import { MEAN_AGGREGATE, SUM_AGGREGATE, formatTick, formatValue } from '../fields.js';
-
-const GRID_COLOR = 'rgba(148, 163, 184, 0.12)';
-const TICK_COLOR = '#8fa3bd';
 
 // Carte graphique générique : une ou plusieurs séries sur la même plage de temps.
 // `series` doit être une constante de module (identité stable) pour éviter les refetchs.
@@ -105,7 +102,6 @@ export default function ChartCard({
                 plugins: {
                     legend: {
                         display: datasets.length > 1,
-                        labels: { color: '#e6edf6', boxWidth: 12, boxHeight: 12 },
                     },
                     tooltip: {
                         callbacks: { title: (items) => fullLabels[items[0].dataIndex] },
@@ -113,18 +109,12 @@ export default function ChartCard({
                 },
                 scales: {
                     x: {
-                        ticks: { color: TICK_COLOR, maxTicksLimit: 8, maxRotation: 0, autoSkip: true },
-                        grid: { color: GRID_COLOR },
+                        ticks: { maxTicksLimit: 8, maxRotation: 0, autoSkip: true },
                     },
-                    y: {
-                        ...yScale,
-                        ticks: { color: TICK_COLOR, ...yScale?.ticks },
-                        grid: { color: GRID_COLOR },
-                    },
+                    y: { ...yScale },
                     ...(usesRightAxis && {
                         y1: {
                             position: 'right',
-                            ticks: { color: TICK_COLOR },
                             grid: { drawOnChartArea: false },
                         },
                     }),
@@ -143,7 +133,7 @@ export default function ChartCard({
     const isEmpty = data && data.every((s) => s.points.length === 0);
 
     return (
-        <div className={`card span-${span}`}>
+        <div className="card" style={{ '--span': span }}>
             <div className="card-header">
                 <h2>{icon} {title}</h2>
             </div>

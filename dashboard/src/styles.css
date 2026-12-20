@@ -7,11 +7,26 @@
     --muted: #8fa3bd;
     --accent: #38bdf8;
     --accent-2: #818cf8;
+    --line: rgba(148, 163, 184, 0.12);
+
+    /* Échelle typographique */
+    --fs-xs: 0.78rem;
+    --fs-sm: 0.875rem;
+    --fs-md: 1rem;
+    --fs-lg: 1.25rem;
+    --fs-xl: 1.45rem;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html { color-scheme: dark; }
+
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -20,6 +35,7 @@ body {
         radial-gradient(900px 400px at 10% -10%, rgba(129, 140, 248, 0.07), transparent),
         var(--bg);
     color: var(--text);
+    font-variant-numeric: tabular-nums;
     min-height: 100vh;
 }
 
@@ -37,6 +53,38 @@ main {
     padding: 0 1.5rem 2rem;
 }
 
+/* ── Menu ───────────────────────────────────── */
+
+.topnav {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0.75rem 0.75rem 0; /* + 0.75rem des liens : aligné sur le contenu */
+    display: flex;
+    overflow-x: auto;
+    gap: 0.25rem;
+}
+
+.topnav a {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    white-space: nowrap;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+}
+
+.topnav a:focus-visible { outline-offset: -2px; }
+
+.topnav a:hover { color: var(--text); background: var(--surface); }
+
+.topnav a[aria-current] {
+    color: var(--text);
+    background: var(--surface-2);
+    font-weight: 600;
+}
+
 /* ── Barre de titre ─────────────────────────── */
 
 .topbar {
@@ -52,25 +100,25 @@ main {
 }
 
 .topbar h1 {
-    font-size: 1.45rem;
+    font-size: var(--fs-xl);
     font-weight: 700;
     letter-spacing: -0.01em;
 }
 
 .subtitle {
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     margin-top: 0.2rem;
 }
 
 .last-update {
     color: var(--muted);
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
 .data-error {
     color: #f87171;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
 /* ── Conditions actuelles ───────────────────── */
@@ -123,23 +171,23 @@ main {
 
 .metric-label {
     color: var(--muted);
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
 .metric-value {
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 600;
 }
 
 .metric-sub {
     color: var(--muted);
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
 }
 
 .metric-badge {
-    font-size: 0.8rem;
+    font-size: var(--fs-xs);
     font-weight: 500;
 }
 
@@ -161,7 +209,7 @@ main {
 }
 
 .toolbar h2 {
-    font-size: 1.05rem;
+    font-size: var(--fs-md);
     font-weight: 600;
 }
 
@@ -181,7 +229,7 @@ main {
     border-radius: 7px;
     padding: 0.35rem 0.8rem;
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     transition: background 0.15s, color 0.15s;
 }
 
@@ -213,21 +261,20 @@ main {
 
 .card:hover { border-color: #31405c; }
 
-.span-3 { grid-column: span 3; }
-.span-4 { grid-column: span 4; }
-.span-6 { grid-column: span 6; }
-.span-8 { grid-column: span 8; }
-.span-12 { grid-column: span 12; }
+/* Largeur d'une carte : --span (sur 12 colonnes), posée en style par le composant.
+   Sur écran moyen tout passe en pleine largeur, sauf si --span-md est fourni. */
+.charts-grid > .card { grid-column: span var(--span, 6); }
 
 @media (max-width: 980px) {
-    .span-3 { grid-column: span 6; }
-    .span-4, .span-6, .span-8 { grid-column: span 12; }
+    .charts-grid > .card { grid-column: span var(--span-md, 12); }
     .hero { gap: 1.5rem; padding: 1.25rem 1.5rem; }
     .hero-value { font-size: 3rem; }
 }
 
 @media (max-width: 640px) {
-    .span-3 { grid-column: span 12; }
+    .charts-grid > .card { grid-column: span 12; }
+    .topnav { gap: 0; padding-inline: 1rem; }
+    .topnav a { padding-inline: 0.5rem; }
     .hero { flex-direction: column; align-items: flex-start; gap: 1.25rem; }
     .hero-metrics { width: 100%; }
 }
@@ -240,7 +287,7 @@ main {
 }
 
 .card-header h2 {
-    font-size: 0.95rem;
+    font-size: var(--fs-md);
     font-weight: 600;
 }
 
@@ -292,6 +339,30 @@ main {
 
 .windtimeline-note { color: var(--muted); margin-left: auto; }
 
+/* Qualité de l'air : valeur courante + bande fine */
+.airband-body {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.airband-now {
+    display: flex;
+    flex-direction: column;
+    min-width: 5.5rem;
+}
+
+.airband-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.airband .card-chart {
+    min-height: 72px;
+    min-width: 0;
+}
+
 .card-message {
     position: absolute;
     inset: 0;
@@ -299,7 +370,7 @@ main {
     align-items: center;
     justify-content: center;
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
 }
 
 .card-stats {
@@ -310,7 +381,7 @@ main {
     padding-top: 0.7rem;
     border-top: 1px solid var(--border);
     color: var(--muted);
-    font-size: 0.8rem;
+    font-size: var(--fs-xs);
 }
 
 .card-stats strong { color: var(--text); }
@@ -327,108 +398,6 @@ main {
     border-radius: 3px;
     flex: none;
 }
-
-/* ── Page pipeline CI/CD ────────────────────── */
-
-.pipeline {
-    max-width: 720px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-}
-
-.pipeline-card {
-    padding: 1.25rem 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-}
-
-.pipeline-card p { color: var(--muted); line-height: 1.55; }
-
-.pipeline-card p a { color: var(--accent); }
-
-.pipeline-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-}
-
-.pipeline-card-header h2 { font-size: 1.05rem; }
-
-.pipeline-icon { font-size: 1.4rem; }
-
-.pipeline-badge {
-    margin-left: auto;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.15rem 0.5rem;
-    font-size: 0.8rem;
-    color: var(--accent);
-}
-
-.pipeline-trigger { border-color: var(--accent); }
-
-.pipeline-command {
-    display: block;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.6rem 0.9rem;
-    font-size: 0.9rem;
-}
-
-.pipeline-arrow {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.5rem 0;
-    color: var(--accent);
-    font-size: 0.9rem;
-}
-
-.pipeline-needs {
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-style: italic;
-}
-
-.pipeline-steps {
-    margin: 0;
-    padding-left: 1.4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    color: var(--text);
-    font-size: 0.92rem;
-}
-
-.pipeline-steps li::marker { color: var(--accent); }
-
-.pipeline-prod { border-color: #4ade80; }
-
-.pipeline-secrets {
-    margin: 0;
-    padding-left: 1.4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    color: var(--muted);
-    font-size: 0.92rem;
-}
-
-.pipeline-secrets code { color: var(--text); }
-
-.back-link {
-    color: var(--accent);
-    font-size: 0.9rem;
-    text-decoration: none;
-}
-
-.back-link:hover { text-decoration: underline; }
 
 /* ── Page LoRaWAN ───────────────────────────── */
 
@@ -451,14 +420,14 @@ main {
 .glossary-entry dt {
     color: var(--text);
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: var(--fs-md);
     margin-bottom: 0.3rem;
 }
 
 .glossary-entry dd {
     margin: 0;
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     line-height: 1.55;
 }
 
@@ -472,7 +441,7 @@ main {
 .traffic-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
 }
 
 .traffic-table th {
@@ -496,11 +465,12 @@ main {
 
 footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 0.6rem;
+    gap: 0.4rem 1.5rem;
     padding: 1.25rem;
-    color: var(--muted);
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
-footer a { color: var(--accent); }
+footer a { color: var(--muted); }
+footer a:hover { color: var(--accent); }
